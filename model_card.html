@@ -1,0 +1,115 @@
+
+<html>
+  <head>
+  </head>
+  <body>
+  <center><h1>Model Card - IDOOU AI Budget Predicter</h1></center>
+  <h2>Model Details</h2>
+  
+<br>-- IDOOU Budget Predictor classifies a user's activity budget as either below $300 or at least $300 to support personalized activity recommendations.
+<br>-- The model is developed using the supplied synthetic dataset, which includes demographic information and activity recommendations.
+<br>-- Gaussian Naive Bayes was selected because its test accuracy was 99.67%, close to Logistic Regression's 99.74%, while showing smaller disparities on the reported group fairness metrics.
+<br>-- The selected model still shows substantial disparities favoring bachelor's and master's degree holders and requires bias mitigation before deployment.
+
+  <h2>Intended Use</h2>
+  
+<br>-- The model is intended to suggest an initial budget category for leisure activity recommendations within IDOOU; it is not intended for credit, employment, insurance, or other eligibility decisions.
+<br>-- IDOOU should ask users to confirm or correct the predicted budget before using it to filter recommendations, and users should be able to enter their budget directly.
+<br>-- To support interpretability, IDOOU should explain the main factors influencing a prediction in plain language and clarify that the prediction is an estimate.
+<br>-- To support privacy, IDOOU should explain why personal information is requested, collect only necessary information with consent, and allow users to skip demographic questions and enter a budget manually.
+<br>-- To support fairness, IDOOU should let users override predictions and report unsuitable recommendations, while the development team monitors errors and outcomes across education, age, and gender groups.
+
+  <h2>Factors</h2>
+  
+<br>-- The target variable is the budget category: at least $300 is encoded as 1, and below $300 is encoded as 0.
+<br>-- Age is grouped into four categories: 18–24, 25–44, 45–65, and 66–92; categorical variables are converted into numeric indicators using one-hot encoding.
+<br>-- After the starter notebook's filtering, the prediction features include age, gender, education level, and recommended activity; the children indicator is excluded.
+<br>-- Education is the protected attribute for the primary fairness analysis, comparing bachelor's and master's degree holders with high school graduates.
+<br>-- Rows with missing values and participants in the 'Did Not Graduate HS' and 'Other' education categories are excluded, limiting the population represented by the analysis.
+
+  <h2>Metrics</h2>
+  
+<br>-- Predictive performance is evaluated using accuracy, balanced accuracy, and confusion matrices showing correct predictions, false positives, and false negatives.
+<br>-- Statistical parity difference compares favorable prediction rates between high school graduates and degree holders, with an ideal value of 0.
+<br>-- Disparate impact divides the favorable prediction rate for high school graduates by that for degree holders, with an ideal value of 1.
+<br>-- Average odds difference compares false positive and true positive rates across groups, while equal opportunity difference compares true positive rates; both have an ideal value of 0.
+<br>-- The Theil index measures inequality in prediction benefits, with an ideal value of 0; it is interpreted alongside the group fairness metrics rather than used alone.
+
+  <h2> Training Data </h2>
+  
+<br>-- The source is the supplied synthetic IDOOU dataset containing demographic information, budget values, and recommended activities.
+<br>-- After removing missing values and excluding the specified education categories, 103,459 records remain for this analysis.
+<br>-- The training partition contains 51,729 records, approximately 50% of the processed dataset, and is used to fit the models.
+<br>-- Unequal representation across age, gender, and education groups, together with the removal of incomplete records, may limit how well the training data represents intended users.
+
+  <h2> Evaluation Data </h2>
+  
+<br>-- The validation partition contains 31,038 records, approximately 30% of the processed dataset.
+<br>-- The test partition contains 20,692 records, approximately 20% of the processed dataset, and is used to report predictive performance and fairness.
+<br>-- Evaluation compares high school graduates with bachelor's and master's degree holders using the same budget labels and preprocessing as the training data.
+<br>-- The starter workflow also searches prediction thresholds on the test partition, which limits its independence; threshold selection should use validation data before final test evaluation.
+
+  <h2>Quantitative Analysis</h2>
+  
+<br>-- Gaussian Naive Bayes was evaluated on the same test partition before and after applying AIF360 Reweighing, using a prediction threshold of 0.5.
+
+<br>-- Before mitigation, accuracy was 99.67% and balanced accuracy was 99.64%. Average odds difference was -0.4888, statistical parity difference was -0.9889, equal opportunity difference was -0.9375, and the Theil index was 0.0026.
+
+<br>-- After mitigation, accuracy was 99.15% and balanced accuracy was 98.37%. Average odds difference improved to -0.0055, statistical parity difference improved slightly to -0.9516, and equal opportunity difference reached 0.0000. The Theil index increased slightly to 0.0032.
+
+<br>-- Average odds difference has an ideal value of 0. Its improvement to -0.0055 indicates that the average difference in true positive and false positive rates between education groups is now small.
+
+<br>-- Equal opportunity difference also has an ideal value of 0. Its improvement to 0.0000 indicates equal true positive rates for high school graduates and degree holders, addressing the previous disadvantage for high school graduates whose actual budgets were at least $300.
+
+<br>-- Using an explicitly chosen evaluation tolerance of -0.1 to 0.1, both average odds difference and equal opportunity difference meet the target. This tolerance is an analysis choice because the supplied rubric does not specify numerical acceptance ranges.
+
+<br>-- False negatives decreased from 45 to 0, while false positives increased from 23 to 175. The revised model avoids underestimating the budget category of users with budgets of at least $300, but more frequently overestimates the category for users with lower budgets.
+
+<br>-- Statistical parity difference remains far from its ideal value of 0, showing that favorable prediction rates still differ substantially across education groups. The mitigation therefore improves two fairness measures without eliminating all disparities.
+
+<br>-- Permutation importance shows that Age_18-24 remains the dominant contributing factor, with importance increasing from 0.1321 to 0.4846. The high school graduate indicator decreases from 0.0661 to approximately zero, but the model's strong reliance on age warrants further investigation into possible proxy effects.
+
+
+  <br/><br/><b>Results of the AI model after applying the bias mitigation strategy</b><br/>
+
+  <center>
+  
+  <h3>Accuracy before and after mitigation</h3>
+  <img src="accuracy_before_after.png" alt="Test accuracy before and after reweighing" style="max-width: 100%; height: auto;"><br/>
+  <h3>Confusion matrix after mitigation</h3>
+  <img src="mitigated_confusion_matrix.png" alt="Gaussian Naive Bayes confusion matrix after reweighing" style="max-width: 100%; height: auto;"><br/>
+  <h3>Feature importance after mitigation</h3>
+  <img src="gnb_permutation_importance_after.png" alt="Permutation importance after reweighing" style="max-width: 100%; height: auto;"><br/>
+  <h3>Performance by education level</h3>
+  <img src="education_cohort_performance.png" alt="Balanced accuracy by education level after reweighing" style="max-width: 100%; height: auto;"><br/>
+
+  </center>
+
+  <h2>Ethical Considerations</h2>
+  
+<br>-- IDOOU predicts an activity budget category to personalize leisure recommendations. Users should be shown the estimated category, asked to confirm or correct it, and allowed to enter their budget directly. Demographic disclosure should be optional, with clear explanations of how information is used and plain-language explanations of predictions. These are recommended deployment safeguards, rather than features implemented in this notebook.
+
+<br>-- The synthetic dataset contains unequal representation across age, gender, and education groups, while removing incomplete records may introduce selection bias. Excluding participants who did not graduate high school or reported another education category further limits inclusiveness. Before mitigation, Gaussian Naive Bayes produced 45 false negatives and 23 false positives, potentially excluding affordable activities for some users or recommending unaffordable activities to others.
+
+<br>-- AIF360 Reweighing was applied to the training data to reduce education-related disparities. Average odds difference improved from -0.4888 to -0.0055, and equal opportunity difference improved from -0.9375 to 0.0000. However, statistical parity difference remained large at -0.9516, and false positives increased to 175, so users could still receive unsuitable recommendations despite high overall accuracy.
+
+<br>-- Before mitigation, permutation importance identified Age_18-24 and high school graduation status as the main contributing factors, with importance values of 0.1321 and 0.0661. After mitigation, Age_18-24 became dominant at 0.4846, while the measured importance of high school graduation status fell to approximately zero. This shift does not establish that education-related bias has disappeared, because age is associated with education and could act as a proxy.
+
+  <h2>Caveats and Recommendations</h2>
+  
+<br>-- Findings apply to the retained synthetic records and should not be assumed to generalize to all IDOOU users. Older participants have relatively low representation, and people with missing information or excluded education categories are absent from the evaluated population.
+
+<br>-- After mitigation, the model produced no false negatives but 175 false positives on this test partition, indicating a tendency to overestimate the budget category among its errors. These findings do not guarantee the same error pattern in future users, so budget confirmation and manual correction should remain available.
+
+<br>-- Recommended activity was included as a prediction feature and should be reviewed for possible target leakage or circularity, particularly if activities would only be selected after predicting a budget. Model and threshold selection should use validation data, with a separate test set reserved for final evaluation.
+
+<br>-- Further ethical AI analyses I would apply beyond this project: I would evaluate errors and fairness across age, gender, and intersecting demographic groups, including uncertainty estimates for small groups. I would also investigate missing-data patterns, test whether age acts as an education proxy, and validate the model with representative user data before deployment.
+
+  <h2>Business Consequences</h2>
+  
+<br>-- Positive Impact: IDOOU's Budget Predictor could help users discover activities suited to their budgets and reduce the effort required to plan outings. Relevant recommendations could improve satisfaction, encourage repeat use, and support bookings through activity providers or hotel partners. Allowing users to confirm or adjust their predicted budget could improve recommendation quality and strengthen trust.
+
+<br>-- Negative Impact: Incorrect budget predictions could recommend unaffordable activities or exclude activities users can afford, causing frustration and reducing engagement. Persistent disparities across education or age groups could make users feel stereotyped or excluded, while unclear use of demographic information could raise privacy concerns. These experiences could lead to complaints, negative reviews, fewer bookings, lost revenue, and reputational damage for IDOOU and its partners.
+
+  </body>
+</html>
